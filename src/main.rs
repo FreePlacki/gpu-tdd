@@ -50,6 +50,10 @@ impl Gpu {
     pub fn calc_time(&self) -> Duration {
         self.timer.elapsed()
     }
+
+    pub fn calc_cost(&self, hourly_rate: f32) -> f32 {
+        todo!()
+    }
 }
 
 #[cfg(test)]
@@ -121,5 +125,18 @@ mod tests {
         let time = gpu.calc_time();
 
         assert_eq!(time, Duration::from_secs(1));
+    }
+
+    #[test]
+    fn calculates_cost_correctly() {
+        let timer = FakeTimer::new(Duration::from_hours(2));
+        let mut gpu = Gpu::new(Box::new(timer));
+
+        gpu.start().unwrap();
+        gpu.stop().unwrap();
+
+        let cost = gpu.calc_cost(3.0);
+
+        assert_eq!(cost, 3.0 * 2.0);
     }
 }
