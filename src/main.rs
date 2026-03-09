@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::timer::Timer;
 
 mod timer;
@@ -43,6 +45,10 @@ impl Gpu {
 
         self.status = GpuStatus::Idle;
         Ok(())
+    }
+
+    pub fn calc_time(&self) -> Duration {
+        todo!()
     }
 }
 
@@ -102,5 +108,18 @@ mod tests {
         let res = gpu.stop();
 
         assert_eq!(res, Err(GpuError::NotRunning));
+    }
+
+    #[test]
+    fn calculates_time_correctly() {
+        let timer = FakeTimer::new(Duration::from_secs(1));
+        let mut gpu = Gpu::new(Box::new(timer));
+
+        gpu.start().unwrap();
+        gpu.stop().unwrap();
+
+        let time = gpu.calc_time();
+
+        assert_eq!(time, Duration::from_secs(1));
     }
 }
