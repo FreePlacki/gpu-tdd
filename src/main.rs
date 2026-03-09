@@ -1,3 +1,5 @@
+use crate::timer::Timer;
+
 mod timer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -14,12 +16,14 @@ pub enum GpuError {
 
 pub struct Gpu {
     pub status: GpuStatus,
+    timer: Box<dyn Timer>,
 }
 
 impl Gpu {
-    pub fn new() -> Self {
+    pub fn new(timer: Box<dyn Timer>) -> Self {
         Self {
             status: GpuStatus::Idle,
+            timer,
         }
     }
 
@@ -44,18 +48,27 @@ impl Gpu {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use crate::timer::FakeTimer;
+
     use super::*;
+
+    fn setup() -> Gpu {
+        let timer = FakeTimer::new(Duration::from_secs(1));
+        Gpu::new(Box::new(timer))
+    }
 
     #[test]
     fn gpu_starts_idle() {
-        let gpu = Gpu::new();
+        let gpu = setup();
 
         assert_eq!(gpu.status, GpuStatus::Idle);
     }
 
     #[test]
     fn start_sets_status() {
-        let mut gpu = Gpu::new();
+        let mut gpu = setup();
 
         gpu.start().unwrap();
 
@@ -64,7 +77,7 @@ mod tests {
 
     #[test]
     fn stop_sets_status() {
-        let mut gpu = Gpu::new();
+        let mut gpu = setup();
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
@@ -74,7 +87,7 @@ mod tests {
 
     #[test]
     fn start_on_isrunning_returns_error() {
-        let mut gpu = Gpu::new();
+        let mut gpu = setup();
 
         gpu.start().unwrap();
         let res = gpu.start();
@@ -84,7 +97,7 @@ mod tests {
 
     #[test]
     fn stop_on_idle_returns_error() {
-        let mut gpu = Gpu::new();
+        let mut gpu = setup();
 
         let res = gpu.stop();
 
