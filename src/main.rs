@@ -16,11 +16,11 @@ impl Gpu {
     }
 
     pub fn start(&mut self) {
-
+        self.status = GpuStatus::IsRunning;
     }
 
     pub fn stop(&mut self) {
-
+        self.status = GpuStatus::Idle;
     }
 }
 
