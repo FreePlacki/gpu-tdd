@@ -16,6 +16,11 @@ pub enum GpuError {
     NotRunning,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CostError {
+    CostNegative,
+}
+
 pub struct Gpu {
     pub status: GpuStatus,
     timer: Box<dyn Timer>,
@@ -51,8 +56,13 @@ impl Gpu {
         self.timer.elapsed()
     }
 
-    pub fn calc_cost(&self, hourly_rate: f32) -> f32 {
-        self.timer.elapsed().as_secs_f32() / (60.0 * 60.0) * hourly_rate
+    pub fn calc_cost(&self, hourly_rate: f32) -> Result<f32, CostError> {
+        if hourly_rate < 0.0 {
+            return Err(CostError::CostNegative);
+        }
+
+        let cost = self.timer.elapsed().as_secs_f32() / (60.0 * 60.0) * hourly_rate;
+        Ok(cost)
     }
 }
 
@@ -135,8 +145,21 @@ mod tests {
         gpu.start().unwrap();
         gpu.stop().unwrap();
 
-        let cost = gpu.calc_cost(3.0);
+        let cost = gpu.calc_cost(3.0).unwrap();
 
         assert_eq!(cost, 3.0 * 2.0);
+    }
+
+    #[test]
+    fn calculate_cost_returns_error_on_negative_rate() {
+        let timer = FakeTimer::new(Duration::from_hours(2));
+        let mut gpu = Gpu::new(Box::new(timer));
+
+        gpu.start().unwrap();
+        gpu.stop().unwrap();
+
+        let cost = gpu.calc_cost(-3.0);
+
+        assert_eq!(cost, Err(CostError::CostNegative));
     }
 }
