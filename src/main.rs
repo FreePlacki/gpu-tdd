@@ -52,7 +52,7 @@ impl Gpu {
     }
 
     pub fn calc_cost(&self, hourly_rate: f32) -> f32 {
-        todo!()
+        self.timer.elapsed().as_secs_f32() / (60.0 * 60.0) * hourly_rate
     }
 }
 
