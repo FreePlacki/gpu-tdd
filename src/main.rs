@@ -24,13 +24,15 @@ pub enum CostError {
 pub struct Gpu {
     pub status: GpuStatus,
     timer: Box<dyn Timer>,
+    max_cost: Option<f32>
 }
 
 impl Gpu {
-    pub fn new(timer: Box<dyn Timer>) -> Self {
+    pub fn new(timer: Box<dyn Timer>, max_cost: Option<f32>) -> Self {
         Self {
             status: GpuStatus::Idle,
             timer,
+            max_cost,
         }
     }
 
@@ -76,7 +78,7 @@ mod tests {
 
     fn setup() -> Gpu {
         let timer = FakeTimer::new(Duration::from_secs(1));
-        Gpu::new(Box::new(timer))
+        Gpu::new(Box::new(timer), None)
     }
 
     #[test]
@@ -127,7 +129,7 @@ mod tests {
     #[test]
     fn calculates_time_correctly() {
         let timer = FakeTimer::new(Duration::from_secs(1));
-        let mut gpu = Gpu::new(Box::new(timer));
+        let mut gpu = Gpu::new(Box::new(timer), None);
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
@@ -140,7 +142,7 @@ mod tests {
     #[test]
     fn calculates_cost_correctly() {
         let timer = FakeTimer::new(Duration::from_hours(2));
-        let mut gpu = Gpu::new(Box::new(timer));
+        let mut gpu = Gpu::new(Box::new(timer), None);
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
@@ -153,7 +155,7 @@ mod tests {
     #[test]
     fn calculate_cost_returns_error_on_negative_rate() {
         let timer = FakeTimer::new(Duration::from_hours(2));
-        let mut gpu = Gpu::new(Box::new(timer));
+        let mut gpu = Gpu::new(Box::new(timer), None);
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
@@ -162,4 +164,21 @@ mod tests {
 
         assert_eq!(cost, Err(CostError::CostNegative));
     }
+
+    #[test]
+    fn calculate_cost_returns_max_cost_on_limit() {
+        let timer = FakeTimer::new(Duration::from_hours(2));
+        let mut gpu = Gpu::new(Box::new(timer), Some(5.0));
+
+        gpu.start().unwrap();
+        gpu.stop().unwrap();
+
+        let cost = gpu.calc_cost(3.0).unwrap();
+
+        assert_eq!(cost, 5.0);
+    }
+}
+
+fn main() {
+    println!("To run tests: cargo test");
 }
