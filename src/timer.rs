@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 pub trait Timer {
+    fn start(&mut self);
     fn elapsed(&self) -> Duration;
 }
 
@@ -17,6 +18,10 @@ impl DefaultTimer {
 }
 
 impl Timer for DefaultTimer {
+    fn start(&mut self) {
+        self.instant = Instant::now();
+    }
+
     fn elapsed(&self) -> Duration {
         self.instant.elapsed()
     }
@@ -35,6 +40,10 @@ impl FakeTimer {
 }
 
 impl Timer for FakeTimer {
+    fn start(&mut self) {
+        // noop
+    }
+
     fn elapsed(&self) -> Duration {
         self.duration
     }

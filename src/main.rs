@@ -48,7 +48,7 @@ impl Gpu {
     }
 
     pub fn calc_time(&self) -> Duration {
-        todo!()
+        self.timer.elapsed()
     }
 }
 
