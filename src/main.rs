@@ -1,3 +1,5 @@
+mod timer;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GpuStatus {
     Idle,
