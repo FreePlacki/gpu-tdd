@@ -24,7 +24,7 @@ pub enum CostError {
 pub struct Gpu {
     pub status: GpuStatus,
     timer: Box<dyn Timer>,
-    max_cost: Option<f32>
+    max_cost: Option<f32>,
 }
 
 impl Gpu {
@@ -64,7 +64,14 @@ impl Gpu {
         }
 
         let cost = self.timer.elapsed().as_secs_f32() / (60.0 * 60.0) * hourly_rate;
-        Ok(cost)
+
+        if let Some(limit) = self.max_cost
+            && cost > limit
+        {
+            Ok(limit)
+        } else {
+            Ok(cost)
+        }
     }
 }
 
