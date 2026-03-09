@@ -4,6 +4,12 @@ pub enum GpuStatus {
     IsRunning,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GpuError {
+    AlreadyRunning,
+    NotRunning,
+}
+
 pub struct Gpu {
     pub status: GpuStatus,
 }
@@ -15,12 +21,14 @@ impl Gpu {
         }
     }
 
-    pub fn start(&mut self) {
+    pub fn start(&mut self) -> Result<(), GpuError> {
         self.status = GpuStatus::IsRunning;
+        todo!()
     }
 
-    pub fn stop(&mut self) {
+    pub fn stop(&mut self) -> Result<(), GpuError> {
         self.status = GpuStatus::Idle;
+        todo!()
     }
 }
 
@@ -39,7 +47,7 @@ mod tests {
     fn start_sets_status() {
         let mut gpu = Gpu::new();
 
-        gpu.start();
+        gpu.start().unwrap();
 
         assert_eq!(gpu.status, GpuStatus::IsRunning);
     }
@@ -48,8 +56,27 @@ mod tests {
     fn stop_sets_status() {
         let mut gpu = Gpu::new();
 
-        gpu.stop();
+        gpu.stop().unwrap();
 
         assert_eq!(gpu.status, GpuStatus::Idle);
+    }
+
+    #[test]
+    fn start_on_isrunning_returns_error() {
+        let mut gpu = Gpu::new();
+
+        gpu.start().unwrap();
+        let res = gpu.start();
+
+        assert_eq!(res, Err(GpuError::AlreadyRunning));
+    }
+
+    #[test]
+    fn stop_on_idle_returns_error() {
+        let mut gpu = Gpu::new();
+
+        let res = gpu.stop();
+
+        assert_eq!(res, Err(GpuError::NotRunning));
     }
 }
