@@ -22,13 +22,21 @@ impl Gpu {
     }
 
     pub fn start(&mut self) -> Result<(), GpuError> {
+        if self.status == GpuStatus::IsRunning {
+            return Err(GpuError::AlreadyRunning);
+        }
+
         self.status = GpuStatus::IsRunning;
-        todo!()
+        Ok(())
     }
 
     pub fn stop(&mut self) -> Result<(), GpuError> {
+        if self.status == GpuStatus::Idle {
+            return Err(GpuError::NotRunning);
+        }
+
         self.status = GpuStatus::Idle;
-        todo!()
+        Ok(())
     }
 }
 
@@ -56,6 +64,7 @@ mod tests {
     fn stop_sets_status() {
         let mut gpu = Gpu::new();
 
+        gpu.start().unwrap();
         gpu.stop().unwrap();
 
         assert_eq!(gpu.status, GpuStatus::Idle);
