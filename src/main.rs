@@ -1,8 +1,9 @@
 use std::time::Duration;
 
-use crate::timer::Timer;
+use crate::{cost_calculator::{CostCalculator, CostError}, timer::Timer};
 
 mod timer;
+mod cost_calculator;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GpuStatus {
@@ -16,23 +17,18 @@ pub enum GpuError {
     NotRunning,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CostError {
-    CostNegative,
-}
-
 pub struct Gpu {
     pub status: GpuStatus,
     timer: Box<dyn Timer>,
-    max_cost: Option<f32>,
+    cost_calculator: CostCalculator,
 }
 
 impl Gpu {
-    pub fn new(timer: Box<dyn Timer>, max_cost: Option<f32>) -> Self {
+    pub fn new(timer: Box<dyn Timer>, cost_calculator: CostCalculator) -> Self {
         Self {
             status: GpuStatus::Idle,
             timer,
-            max_cost,
+            cost_calculator,
         }
     }
 
@@ -58,20 +54,8 @@ impl Gpu {
         self.timer.elapsed()
     }
 
-    pub fn calc_cost(&self, hourly_rate: f32) -> Result<f32, CostError> {
-        if hourly_rate < 0.0 {
-            return Err(CostError::CostNegative);
-        }
-
-        let cost = self.timer.elapsed().as_secs_f32() / (60.0 * 60.0) * hourly_rate;
-
-        if let Some(limit) = self.max_cost
-            && cost > limit
-        {
-            Ok(limit)
-        } else {
-            Ok(cost)
-        }
+    pub fn calc_cost(&self) -> Result<f32, CostError> {
+        self.cost_calculator.calc_cost(self.timer.elapsed())
     }
 }
 
@@ -85,7 +69,8 @@ mod tests {
 
     fn setup() -> Gpu {
         let timer = FakeTimer::new(Duration::from_secs(1));
-        Gpu::new(Box::new(timer), None)
+        let calculator = CostCalculator::default();
+        Gpu::new(Box::new(timer), calculator)
     }
 
     #[test]
@@ -136,7 +121,7 @@ mod tests {
     #[test]
     fn calculates_time_correctly() {
         let timer = FakeTimer::new(Duration::from_secs(1));
-        let mut gpu = Gpu::new(Box::new(timer), None);
+        let mut gpu = Gpu::new(Box::new(timer), CostCalculator::default());
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
@@ -149,12 +134,12 @@ mod tests {
     #[test]
     fn calculates_cost_correctly() {
         let timer = FakeTimer::new(Duration::from_hours(2));
-        let mut gpu = Gpu::new(Box::new(timer), None);
+        let mut gpu = Gpu::new(Box::new(timer), CostCalculator::new(10.0, 3.0));
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
 
-        let cost = gpu.calc_cost(3.0).unwrap();
+        let cost = gpu.calc_cost().unwrap();
 
         assert_eq!(cost, 3.0 * 2.0);
     }
@@ -162,12 +147,12 @@ mod tests {
     #[test]
     fn calculate_cost_returns_error_on_negative_rate() {
         let timer = FakeTimer::new(Duration::from_hours(2));
-        let mut gpu = Gpu::new(Box::new(timer), None);
+        let mut gpu = Gpu::new(Box::new(timer), CostCalculator::new(5.0, -1.0));
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
 
-        let cost = gpu.calc_cost(-3.0);
+        let cost = gpu.calc_cost();
 
         assert_eq!(cost, Err(CostError::CostNegative));
     }
@@ -175,12 +160,12 @@ mod tests {
     #[test]
     fn calculate_cost_returns_max_cost_on_limit() {
         let timer = FakeTimer::new(Duration::from_hours(2));
-        let mut gpu = Gpu::new(Box::new(timer), Some(5.0));
+        let mut gpu = Gpu::new(Box::new(timer), CostCalculator::new(5.0, 3.0));
 
         gpu.start().unwrap();
         gpu.stop().unwrap();
 
-        let cost = gpu.calc_cost(3.0).unwrap();
+        let cost = gpu.calc_cost().unwrap();
 
         assert_eq!(cost, 5.0);
     }
